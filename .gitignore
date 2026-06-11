@@ -16,9 +16,18 @@ dist/
 # 에디터
 .vscode/
 .idea/
+*.iml
 *.swp
 *.swo
 *~
+
+# Flutter/Dart
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.packages
+coverage/
+devtools_options.yaml
 
 # OS
 .DS_Store

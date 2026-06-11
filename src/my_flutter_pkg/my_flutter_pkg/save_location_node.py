@@ -6,6 +6,8 @@ from rclpy.node import Node
 from std_msgs.msg import String
 
 
+# 이 파일의 역할: Flutter 앱에서 /save_location으로 보낸 장소 JSON을 파일로 저장합니다.
+
 class SaveLocationNode(Node):
     def __init__(self):
         super().__init__('save_location_node')
@@ -28,9 +30,10 @@ class SaveLocationNode(Node):
         try:
             data = json.loads(msg.data)
 
-            place_name = data.get('name', '').strip()
+            place_name = data.get('location_name') or data.get('name', '')
+            place_name = place_name.strip()
             if not place_name:
-                self.get_logger().error('장소 이름이 비어 있습니다.')
+                self.get_logger().error('장소 이름이 비어 있습니다. location_name 또는 name 필드를 확인하세요.')
                 return
 
             safe_name = place_name.replace('/', '_').replace(' ', '_')
