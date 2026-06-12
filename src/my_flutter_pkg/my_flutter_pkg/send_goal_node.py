@@ -38,9 +38,11 @@ class SendGoalNode(Node):
             with open(file_path, 'r', encoding='utf-8') as f:
                 data = json.load(f)
 
-            goal_x = float(data['x'])
-            goal_y = float(data['y'])
-            goal_yaw = float(data.get('yaw', 0.0))
+            pose = data.get('pose') if isinstance(data.get('pose'), dict) else {}
+            goal_x = float(pose.get('x', data.get('x', 0.0)))
+            goal_y = float(pose.get('y', data.get('y', 0.0)))
+            yaw_value = pose.get('yaw_rad', pose.get('yaw', data.get('yaw', 0.0)))
+            goal_yaw = float(yaw_value)
 
             goal_msg = NavigateToPose.Goal()
             goal_msg.pose.header.frame_id = 'map'

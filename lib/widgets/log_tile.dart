@@ -24,9 +24,15 @@ class LogTile extends StatelessWidget {
           ),
           child: Icon(_iconFor(log.type), color: color),
         ),
-        title: Text(log.title, style: const TextStyle(fontWeight: FontWeight.w800)),
+        title: Text(
+          log.title,
+          style: const TextStyle(fontWeight: FontWeight.w800),
+        ),
         subtitle: Text(log.message),
-        trailing: Text(_timeText(log.createdAt), style: Theme.of(context).textTheme.bodySmall),
+        trailing: Text(
+          _timeText(log.createdAt),
+          style: Theme.of(context).textTheme.bodySmall,
+        ),
       ),
     );
   }

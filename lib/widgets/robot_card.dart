@@ -7,11 +7,7 @@ import '../models/robot_status.dart';
 import 'status_badge.dart';
 
 class RobotCard extends StatelessWidget {
-  const RobotCard({
-    super.key,
-    required this.robot,
-    this.onStatusChanged,
-  });
+  const RobotCard({super.key, required this.robot, this.onStatusChanged});
 
   final Robot robot;
   final ValueChanged<RobotStatus>? onStatusChanged;
@@ -34,16 +30,26 @@ class RobotCard extends StatelessWidget {
                     color: const Color(0xFFEFF6FF),
                     borderRadius: BorderRadius.circular(12),
                   ),
-                  child: const Icon(Icons.smart_toy_rounded, color: Color(0xFF1E3A8A)),
+                  child: const Icon(
+                    Icons.smart_toy_rounded,
+                    color: Color(0xFF1E3A8A),
+                  ),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(robot.name, style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+                      Text(
+                        robot.name,
+                        style: Theme.of(context).textTheme.titleMedium
+                            ?.copyWith(fontWeight: FontWeight.w800),
+                      ),
                       const SizedBox(height: 3),
-                      Text('ID: ${robot.id}', style: Theme.of(context).textTheme.bodySmall),
+                      Text(
+                        'ID: ${robot.id}',
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
                     ],
                   ),
                 ),
@@ -55,9 +61,21 @@ class RobotCard extends StatelessWidget {
               spacing: 16,
               runSpacing: 8,
               children: [
-                _InfoChip(icon: Icons.location_on_outlined, label: '현재 위치', value: robot.currentLocation),
-                _InfoChip(icon: Icons.flag_outlined, label: '목적지', value: robot.currentGoal),
-                _InfoChip(icon: Icons.schedule_outlined, label: '마지막 통신', value: _timeText(robot.lastSeen)),
+                _InfoChip(
+                  icon: Icons.location_on_outlined,
+                  label: '현재 위치',
+                  value: robot.currentLocation,
+                ),
+                _InfoChip(
+                  icon: Icons.flag_outlined,
+                  label: '목적지',
+                  value: robot.currentGoal,
+                ),
+                _InfoChip(
+                  icon: Icons.schedule_outlined,
+                  label: '마지막 통신',
+                  value: _timeText(robot.lastSeen),
+                ),
               ],
             ),
             if (onStatusChanged != null) ...[
@@ -66,7 +84,12 @@ class RobotCard extends StatelessWidget {
                 initialValue: robot.status,
                 decoration: const InputDecoration(labelText: '상태 변경'),
                 items: RobotStatus.values
-                    .map((status) => DropdownMenuItem(value: status, child: Text(status.label)))
+                    .map(
+                      (status) => DropdownMenuItem(
+                        value: status,
+                        child: Text(status.label),
+                      ),
+                    )
                     .toList(),
                 onChanged: (status) {
                   if (status != null) {
@@ -94,7 +117,11 @@ class RobotCard extends StatelessWidget {
 }
 
 class _InfoChip extends StatelessWidget {
-  const _InfoChip({required this.icon, required this.label, required this.value});
+  const _InfoChip({
+    required this.icon,
+    required this.label,
+    required this.value,
+  });
 
   final IconData icon;
   final String label;
@@ -107,8 +134,14 @@ class _InfoChip extends StatelessWidget {
       children: [
         Icon(icon, size: 16, color: const Color(0xFF64748B)),
         const SizedBox(width: 5),
-        Text('$label: ', style: const TextStyle(color: Color(0xFF64748B), fontSize: 12)),
-        Text(value, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12)),
+        Text(
+          '$label: ',
+          style: const TextStyle(color: Color(0xFF64748B), fontSize: 12),
+        ),
+        Text(
+          value,
+          style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12),
+        ),
       ],
     );
   }

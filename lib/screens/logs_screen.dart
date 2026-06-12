@@ -20,10 +20,17 @@ class LogsScreen extends StatelessWidget {
         children: [
           Row(
             children: [
-              Expanded(child: Text('알림 및 로그', style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w900))),
+              Expanded(
+                child: Text(
+                  '알림 및 로그',
+                  style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                    fontWeight: FontWeight.w900,
+                  ),
+                ),
+              ),
               IconButton.outlined(
-                tooltip: '모두 지우기',
-                onPressed: state.clearLogs,
+                tooltip: state.activeLogFilter == null ? '전체 지우기' : '현재 옵션 지우기',
+                onPressed: state.clearVisibleLogs,
                 icon: const Icon(Icons.delete_sweep_outlined),
               ),
             ],

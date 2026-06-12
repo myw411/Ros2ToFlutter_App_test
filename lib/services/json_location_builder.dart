@@ -14,6 +14,7 @@ class JsonLocationBuilder {
   }) {
     final payload = {
       'map_id': settings.mapId,
+      'id': place.id,
       'location_name': place.name,
       'category': place.category,
       'pose': {
@@ -24,10 +25,7 @@ class JsonLocationBuilder {
         'yaw_deg': _round(place.yawDeg),
         'yaw_rad': _round(place.yawRad),
       },
-      'pixel': {
-        'x': _round(place.pixelX),
-        'y': _round(place.pixelY),
-      },
+      'pixel': {'x': _round(place.pixelX), 'y': _round(place.pixelY)},
       'robot_id': robotId,
       'updated_by': settings.adminName,
       'timestamp': DateTime.now().toIso8601String(),

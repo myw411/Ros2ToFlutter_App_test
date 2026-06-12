@@ -26,7 +26,12 @@ class JsonPreviewCard extends StatelessWidget {
           children: [
             Row(
               children: [
-                Text('JSON 미리보기', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+                Text(
+                  'JSON 미리보기',
+                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
                 const Spacer(),
                 IconButton(
                   tooltip: 'JSON 복사',
@@ -34,7 +39,9 @@ class JsonPreviewCard extends StatelessWidget {
                   onPressed: () async {
                     await Clipboard.setData(ClipboardData(text: jsonText));
                     if (context.mounted) {
-                      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('JSON을 복사했습니다')));
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(content: Text('JSON을 복사했습니다')),
+                      );
                     }
                   },
                 ),
@@ -44,9 +51,13 @@ class JsonPreviewCard extends StatelessWidget {
                   onPressed: () {
                     try {
                       jsonDecode(jsonText);
-                      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('JSON 형식이 올바릅니다')));
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(content: Text('JSON 형식이 올바릅니다')),
+                      );
                     } catch (_) {
-                      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('JSON 파싱 실패')));
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(content: Text('JSON 파싱 실패')),
+                      );
                     }
                   },
                 ),
@@ -54,18 +65,15 @@ class JsonPreviewCard extends StatelessWidget {
             ),
             const SizedBox(height: 10),
             Container(
-              constraints: const BoxConstraints(maxHeight: 280),
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
                 color: const Color(0xFFF8FAFC),
                 borderRadius: BorderRadius.circular(10),
                 border: Border.all(color: const Color(0xFFE2E8F0)),
               ),
-              child: SingleChildScrollView(
-                child: SelectableText(
-                  jsonText,
-                  style: const TextStyle(fontFamily: 'monospace', fontSize: 12),
-                ),
+              child: Text(
+                jsonText,
+                style: const TextStyle(fontFamily: 'monospace', fontSize: 12),
               ),
             ),
             const SizedBox(height: 12),
@@ -74,7 +82,11 @@ class JsonPreviewCard extends StatelessWidget {
                 final ok = await onSend();
                 if (context.mounted) {
                   ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text(ok ? 'ROS로 좌표를 전송했습니다' : 'ROS 전송 실패: 서버 연결을 확인하세요')),
+                    SnackBar(
+                      content: Text(
+                        ok ? 'ROS로 좌표를 전송했습니다' : 'ROS 전송 실패: 서버 연결을 확인하세요',
+                      ),
+                    ),
                   );
                 }
               },

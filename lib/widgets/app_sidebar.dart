@@ -9,16 +9,19 @@ class AppSidebar extends StatelessWidget {
     super.key,
     required this.selectedIndex,
     required this.onDestinationSelected,
+    required this.onAdminSelected,
   });
 
   final int selectedIndex;
   final ValueChanged<int> onDestinationSelected;
+  final VoidCallback onAdminSelected;
 
   @override
   Widget build(BuildContext context) {
     final items = [
       _SidebarItem(Icons.dashboard_rounded, '대시보드'),
-      _SidebarItem(Icons.map_rounded, '지도 관리'),
+      _SidebarItem(Icons.travel_explore_rounded, '지도별 장소 보기'),
+      _SidebarItem(Icons.add_location_alt_rounded, '장소 저장'),
       _SidebarItem(Icons.precision_manufacturing_rounded, '로봇 관리'),
       _SidebarItem(Icons.sports_esports_rounded, '원격 제어'),
       _SidebarItem(Icons.notifications_active_rounded, '알림 및 로그'),
@@ -60,29 +63,49 @@ class AppSidebar extends StatelessWidget {
               onTap: () => onDestinationSelected(i),
             ),
           const Spacer(),
-          Container(
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              color: const Color(0xFFF8FAFC),
+          Material(
+            color: const Color(0xFFF8FAFC),
+            borderRadius: BorderRadius.circular(12),
+            child: InkWell(
               borderRadius: BorderRadius.circular(12),
-            ),
-            child: const Row(
-              children: [
-                CircleAvatar(
-                  backgroundColor: Color(0xFF1E3A8A),
-                  child: Text('AD', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800)),
+              onTap: onAdminSelected,
+              child: Container(
+                padding: const EdgeInsets.all(14),
+                child: const Row(
+                  children: [
+                    CircleAvatar(
+                      backgroundColor: Color(0xFF1E3A8A),
+                      child: Text(
+                        'AD',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ),
+                    SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            '관리자',
+                            style: TextStyle(fontWeight: FontWeight.w800),
+                          ),
+                          Text(
+                            'admin@vica.local',
+                            style: TextStyle(
+                              fontSize: 11,
+                              color: Color(0xFF64748B),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Icon(Icons.chevron_right_rounded, color: Color(0xFF64748B)),
+                  ],
                 ),
-                SizedBox(width: 10),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('관리자', style: TextStyle(fontWeight: FontWeight.w800)),
-                      Text('admin@vica.local', style: TextStyle(fontSize: 11, color: Color(0xFF64748B))),
-                    ],
-                  ),
-                ),
-              ],
+              ),
             ),
           ),
         ],
@@ -123,7 +146,10 @@ class _SidebarButton extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
             child: Row(
               children: [
-                Icon(item.icon, color: selected ? Colors.white : const Color(0xFF64748B)),
+                Icon(
+                  item.icon,
+                  color: selected ? Colors.white : const Color(0xFF64748B),
+                ),
                 const SizedBox(width: 12),
                 Text(
                   item.label,

@@ -21,7 +21,10 @@ const placeCategories = [
 
 String categoryLabelForKey(String key) {
   return placeCategories
-      .firstWhere((category) => category.key == key, orElse: () => placeCategories.last)
+      .firstWhere(
+        (category) => category.key == key,
+        orElse: () => placeCategories.last,
+      )
       .label;
 }
 
@@ -38,9 +41,11 @@ class PlaceMarker {
     required this.pixelY,
     required this.memo,
     required this.updatedAt,
+    this.mapId = '',
   });
 
   final String id;
+  final String mapId;
   final String name;
   final String category;
   final double x;
@@ -57,6 +62,39 @@ class PlaceMarker {
 
   static String categoryLabelFor(String key) => categoryLabelForKey(key);
 
+  /// ROS2에 저장된 새 형식과 예전 테스트 형식을 모두 PlaceMarker로 변환합니다.
+  factory PlaceMarker.fromRosJson(Map<String, dynamic> json) {
+    final pose = json['pose'] is Map<String, dynamic>
+        ? json['pose'] as Map<String, dynamic>
+        : const <String, dynamic>{};
+    final pixel = json['pixel'] is Map<String, dynamic>
+        ? json['pixel'] as Map<String, dynamic>
+        : const <String, dynamic>{};
+    final name = _stringValue(
+      json['location_name'] ?? json['name'] ?? json['file_name'],
+      fallback: '이름 없음',
+    );
+    final updatedAtText = _stringValue(
+      json['timestamp'] ?? json['updated_at'],
+      fallback: '',
+    );
+
+    return PlaceMarker(
+      id: _stringValue(json['id'] ?? json['file_name'] ?? name, fallback: name),
+      mapId: _stringValue(json['map_id'], fallback: ''),
+      name: name,
+      category: _stringValue(json['category'], fallback: 'etc'),
+      x: _doubleValue(pose['x'] ?? json['x']),
+      y: _doubleValue(pose['y'] ?? json['y']),
+      z: _doubleValue(pose['z'] ?? json['z']),
+      yawDeg: _doubleValue(pose['yaw_deg'] ?? pose['yaw'] ?? json['yaw']),
+      pixelX: _doubleValue(pixel['x'] ?? json['pixel_x']),
+      pixelY: _doubleValue(pixel['y'] ?? json['pixel_y']),
+      memo: _stringValue(json['memo'] ?? json['description'], fallback: ''),
+      updatedAt: DateTime.tryParse(updatedAtText) ?? DateTime.now(),
+    );
+  }
+
   PlaceMarker copyWith({
     String? name,
     String? category,
@@ -68,9 +106,11 @@ class PlaceMarker {
     double? pixelY,
     String? memo,
     DateTime? updatedAt,
+    String? mapId,
   }) {
     return PlaceMarker(
       id: id,
+      mapId: mapId ?? this.mapId,
       name: name ?? this.name,
       category: category ?? this.category,
       x: x ?? this.x,
@@ -82,5 +122,20 @@ class PlaceMarker {
       memo: memo ?? this.memo,
       updatedAt: updatedAt ?? this.updatedAt,
     );
+  }
+
+  static String _stringValue(Object? value, {required String fallback}) {
+    if (value == null) {
+      return fallback;
+    }
+    final text = value.toString().trim();
+    return text.isEmpty ? fallback : text;
+  }
+
+  static double _doubleValue(Object? value) {
+    if (value is num) {
+      return value.toDouble();
+    }
+    return double.tryParse(value?.toString() ?? '') ?? 0.0;
   }
 }

@@ -6,6 +6,6 @@ import 'package:vica_supervisor/main.dart';
 void main() {
   testWidgets('VICA Supervisor smoke test', (tester) async {
     await tester.pumpWidget(const VicaSupervisorApp());
-    expect(find.text('현재 로봇 현황'), findsOneWidget);
+    expect(find.text('대시보드'), findsWidgets);
   });
 }

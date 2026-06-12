@@ -65,6 +65,27 @@ ros2 topic echo /save_location
 
 Flutter는 `/save_location`에 rosbridge publish 형식으로 `std_msgs/String` JSON을 발행합니다. `/home/myw/ros2_ws/location_data` 같은 저장 경로는 ROS2 `save_location_node` 쪽 설정입니다. Flutter 코드에는 저장 경로를 하드코딩하지 않고 JSON만 전송합니다.
 
+앱 시작 후 저장된 장소는 ROS2 저장 노드에서 다시 불러옵니다. `save_location_node`는 다음 토픽도 사용합니다.
+
+| 토픽 | 방향 | 타입 | 역할 |
+| --- | --- | --- | --- |
+| `/location_list_request` | Flutter → ROS2 | `std_msgs/String` | `location_data`에 저장된 장소 목록 요청 |
+| `/location_list` | ROS2 → Flutter | `std_msgs/String` | 저장된 장소 JSON 목록 발행 |
+| `/delete_location_request` | Flutter → ROS2 | `std_msgs/String` | 특정 장소 JSON 파일 삭제 요청 |
+| `/location_storage_event` | ROS2 → Flutter | `std_msgs/String` | 저장/삭제 결과 이벤트 알림 |
+| `/map_list_request` | Flutter → ROS2 | `std_msgs/String` | ROS2에 저장된 지도 목록 요청 |
+| `/map_list` | ROS2 → Flutter | `std_msgs/String` | 지도 ID, 이름, URL, 좌표 보정값 목록 발행 |
+
+앱 설정 화면에서 바꾼 지도 URL, rosbridge URL, `map_id`, 관리자 이름은 기기에 저장되어 다음 실행에도 유지됩니다.
+
+여러 층 지도는 기본적으로 `~/map_img` 폴더의 PNG 파일을 스캔합니다. 다른 폴더나 HTTP 기준 주소를 쓰려면 ROS2 저장 노드 실행 전에 환경변수를 지정하세요.
+
+```bash
+export VICA_MAP_DIR=$HOME/map_img
+export VICA_MAP_HTTP_BASE_URL=http://10.0.2.2:8080
+ros2 run my_flutter_pkg save_location_node
+```
+
 ## 안전 구조
 
 - 앱은 `/cmd_vel`을 직접 발행하지 않습니다.

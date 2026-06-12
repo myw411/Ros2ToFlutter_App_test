@@ -24,7 +24,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
     super.didChangeDependencies();
     final settings = context.read<AppState>().settings;
     _mapUrlController = TextEditingController(text: settings.mapUrl);
-    _rosbridgeUrlController = TextEditingController(text: settings.rosbridgeUrl);
+    _rosbridgeUrlController = TextEditingController(
+      text: settings.rosbridgeUrl,
+    );
     _mapIdController = TextEditingController(text: settings.mapId);
     _adminController = TextEditingController(text: settings.adminName);
   }
@@ -45,7 +47,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
       padding: const EdgeInsets.all(20),
       child: ListView(
         children: [
-          Text('설정', style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w900)),
+          Text(
+            '설정',
+            style: Theme.of(
+              context,
+            ).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w900),
+          ),
           const SizedBox(height: 16),
           Card(
             elevation: 0,
@@ -54,9 +61,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Text('계정 정보', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w900)),
+                  Text(
+                    '계정 정보',
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w900,
+                    ),
+                  ),
                   const SizedBox(height: 12),
-                  TextField(controller: _adminController, decoration: const InputDecoration(labelText: '관리자 정보')),
+                  TextField(
+                    controller: _adminController,
+                    decoration: const InputDecoration(labelText: '관리자 정보'),
+                  ),
                 ],
               ),
             ),
@@ -68,35 +83,85 @@ class _SettingsScreenState extends State<SettingsScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Text('네트워크 및 ROS', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w900)),
+                  Text(
+                    '네트워크 및 ROS',
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w900,
+                    ),
+                  ),
                   const SizedBox(height: 12),
-                  TextField(controller: _mapUrlController, decoration: const InputDecoration(labelText: '지도 이미지 URL')),
+                  TextField(
+                    controller: _mapUrlController,
+                    decoration: const InputDecoration(labelText: '지도 이미지 URL'),
+                  ),
                   const SizedBox(height: 12),
-                  TextField(controller: _rosbridgeUrlController, decoration: const InputDecoration(labelText: 'ROS Bridge 주소')),
+                  TextField(
+                    controller: _rosbridgeUrlController,
+                    decoration: const InputDecoration(
+                      labelText: 'ROS Bridge 주소',
+                    ),
+                  ),
                   const SizedBox(height: 12),
-                  TextField(controller: _mapIdController, decoration: const InputDecoration(labelText: 'map_id')),
+                  TextField(
+                    controller: _mapIdController,
+                    decoration: const InputDecoration(labelText: 'map_id'),
+                  ),
                 ],
               ),
             ),
           ),
           Card(
             elevation: 0,
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text('좌표 보정값', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w900)),
-                  const SizedBox(height: 12),
-                  _CalibrationRow(label: 'mapResolution', value: settings.mapResolution),
-                  _CalibrationRow(label: 'mapOriginX', value: settings.mapOriginX),
-                  _CalibrationRow(label: 'mapOriginY', value: settings.mapOriginY),
-                  _CalibrationRow(label: 'originalMapWidth', value: settings.originalMapWidth),
-                  _CalibrationRow(label: 'originalMapHeight', value: settings.originalMapHeight),
-                  _CalibrationRow(label: 'uiMapWidth', value: settings.uiMapWidth),
-                  _CalibrationRow(label: 'uiMapHeight', value: settings.uiMapHeight),
-                ],
+            child: ExpansionTile(
+              tilePadding: const EdgeInsets.symmetric(horizontal: 16),
+              childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+              title: Text(
+                '고급 설정',
+                style: Theme.of(
+                  context,
+                ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w900),
               ),
+              children: [
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    '좌표 보정값 (앱에서 찍은 위치를 ROS 좌표로 변환하는 보정 값)',
+                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                      color: const Color(0xFF64748B),
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                _CalibrationRow(
+                  label: 'mapResolution(meter/pixel)',
+                  value: settings.mapResolution,
+                ),
+                _CalibrationRow(
+                  label: 'mapOriginX',
+                  value: settings.mapOriginX,
+                ),
+                _CalibrationRow(
+                  label: 'mapOriginY',
+                  value: settings.mapOriginY,
+                ),
+                _CalibrationRow(
+                  label: 'originalMapWidth',
+                  value: settings.originalMapWidth,
+                ),
+                _CalibrationRow(
+                  label: 'originalMapHeight',
+                  value: settings.originalMapHeight,
+                ),
+                _CalibrationRow(
+                  label: 'uiMapWidth',
+                  value: settings.uiMapWidth,
+                ),
+                _CalibrationRow(
+                  label: 'uiMapHeight',
+                  value: settings.uiMapHeight,
+                ),
+              ],
             ),
           ),
           const SizedBox(height: 10),
@@ -119,7 +184,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
       adminName: _adminController.text.trim(),
     );
     context.read<AppState>().updateSettings(next);
-    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('설정이 저장되었습니다')));
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(const SnackBar(content: Text('설정이 저장되었습니다')));
   }
 }
 
@@ -135,8 +202,16 @@ class _CalibrationRow extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 5),
       child: Row(
         children: [
-          Expanded(child: Text(label, style: const TextStyle(color: Color(0xFF64748B)))),
-          Text(value.toString(), style: const TextStyle(fontWeight: FontWeight.w800)),
+          Expanded(
+            child: Text(
+              label,
+              style: const TextStyle(color: Color(0xFF64748B)),
+            ),
+          ),
+          Text(
+            value.toString(),
+            style: const TextStyle(fontWeight: FontWeight.w800),
+          ),
         ],
       ),
     );

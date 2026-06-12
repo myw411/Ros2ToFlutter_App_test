@@ -14,7 +14,10 @@ class RosbridgeService {
   bool get isConnected => _connected;
 
   /// 앱 실행 중 같은 WebSocket 연결을 재사용합니다.
-  Future<void> connect(String url, {void Function(String message)? onMessage}) async {
+  Future<void> connect(
+    String url, {
+    void Function(String message)? onMessage,
+  }) async {
     if (_connected && _channel != null) {
       return;
     }
@@ -36,19 +39,12 @@ class RosbridgeService {
   }
 
   /// rosbridge advertise 메시지를 전송합니다.
-  Future<void> advertise({
-    required String topic,
-    required String type,
-  }) async {
+  Future<void> advertise({required String topic, required String type}) async {
     if (_advertisedTopics.contains(topic)) {
       return;
     }
 
-    _send({
-      'op': 'advertise',
-      'topic': topic,
-      'type': type,
-    });
+    _send({'op': 'advertise', 'topic': topic, 'type': type});
     _advertisedTopics.add(topic);
   }
 
@@ -66,15 +62,8 @@ class RosbridgeService {
   }
 
   /// 아직 ROS2 노드가 없어도 앱이 중단되지 않도록 구독 요청만 안전하게 보냅니다.
-  Future<void> subscribe({
-    required String topic,
-    required String type,
-  }) async {
-    _send({
-      'op': 'subscribe',
-      'topic': topic,
-      'type': type,
-    });
+  Future<void> subscribe({required String topic, required String type}) async {
+    _send({'op': 'subscribe', 'topic': topic, 'type': type});
   }
 
   void _send(Map<String, Object?> message) {

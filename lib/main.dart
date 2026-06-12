@@ -1,12 +1,14 @@
 // 이 파일의 역할: 앱 시작점, Provider 등록, MaterialApp과 화면 전환 쉘을 구성합니다.
 
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:provider/provider.dart';
 
 import 'config/default_config.dart';
 import 'screens/dashboard_screen.dart';
 import 'screens/logs_screen.dart';
 import 'screens/map_management_screen.dart';
+import 'screens/map_place_overview_screen.dart';
 import 'screens/remote_control_screen.dart';
 import 'screens/robot_management_screen.dart';
 import 'screens/settings_screen.dart';
@@ -27,6 +29,13 @@ class VicaSupervisorApp extends StatelessWidget {
       child: MaterialApp(
         title: DefaultConfig.appName,
         debugShowCheckedModeBanner: false,
+        locale: const Locale('ko', 'KR'),
+        supportedLocales: const [Locale('ko', 'KR'), Locale('en', 'US')],
+        localizationsDelegates: const [
+          GlobalMaterialLocalizations.delegate,
+          GlobalWidgetsLocalizations.delegate,
+          GlobalCupertinoLocalizations.delegate,
+        ],
         theme: ThemeData(
           useMaterial3: true,
           colorScheme: ColorScheme.fromSeed(
@@ -69,6 +78,7 @@ class _AppShellState extends State<AppShell> {
 
   final _screens = const [
     DashboardScreen(),
+    MapPlaceOverviewScreen(),
     MapManagementScreen(),
     RobotManagementScreen(),
     RemoteControlScreen(),
@@ -78,7 +88,8 @@ class _AppShellState extends State<AppShell> {
 
   final _titles = const [
     '대시보드',
-    '지도 관리',
+    '지도별 장소 보기',
+    '장소 저장',
     '로봇 관리',
     '원격 제어',
     '알림 및 로그',
@@ -90,15 +101,29 @@ class _AppShellState extends State<AppShell> {
     return LayoutBuilder(
       builder: (context, constraints) {
         final wide = constraints.maxWidth >= 900;
+        const logsIndex = 5;
+        const settingsIndex = 6;
         return Scaffold(
           appBar: wide
               ? null
               : AppBar(
-                  title: Text(_titles[_selectedIndex], style: const TextStyle(fontWeight: FontWeight.w900)),
-                  actions: const [
+                  title: Text(
+                    _titles[_selectedIndex],
+                    style: const TextStyle(fontWeight: FontWeight.w900),
+                  ),
+                  actions: [
                     Padding(
-                      padding: EdgeInsets.only(right: 12),
-                      child: Icon(Icons.notifications_none_rounded),
+                      padding: const EdgeInsets.only(right: 12),
+                      child: _selectedIndex == logsIndex
+                          ? const SizedBox(width: 48)
+                          : IconButton(
+                              tooltip: '알림 및 로그',
+                              icon: const Icon(
+                                Icons.notifications_none_rounded,
+                              ),
+                              onPressed: () =>
+                                  setState(() => _selectedIndex = logsIndex),
+                            ),
                     ),
                   ],
                 ),
@@ -111,6 +136,10 @@ class _AppShellState extends State<AppShell> {
                       setState(() => _selectedIndex = index);
                       Navigator.of(context).pop();
                     },
+                    onAdminSelected: () {
+                      setState(() => _selectedIndex = settingsIndex);
+                      Navigator.of(context).pop();
+                    },
                   ),
                 ),
           body: Row(
@@ -118,9 +147,29 @@ class _AppShellState extends State<AppShell> {
               if (wide)
                 AppSidebar(
                   selectedIndex: _selectedIndex,
-                  onDestinationSelected: (index) => setState(() => _selectedIndex = index),
+                  onDestinationSelected: (index) =>
+                      setState(() => _selectedIndex = index),
+                  onAdminSelected: () =>
+                      setState(() => _selectedIndex = settingsIndex),
                 ),
-              Expanded(child: _screens[_selectedIndex]),
+              Expanded(
+                child: Stack(
+                  children: [
+                    _screens[_selectedIndex],
+                    if (wide && _selectedIndex != logsIndex)
+                      Positioned(
+                        top: 18,
+                        right: 18,
+                        child: IconButton.filledTonal(
+                          tooltip: '알림 및 로그',
+                          icon: const Icon(Icons.notifications_none_rounded),
+                          onPressed: () =>
+                              setState(() => _selectedIndex = logsIndex),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
             ],
           ),
         );

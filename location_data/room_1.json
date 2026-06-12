@@ -1,0 +1,21 @@
+{
+    "map_id": "auto_map",
+    "id": "1781256837502013",
+    "location_name": "room_1",
+    "category": "room",
+    "pose": {
+        "x": 1.31,
+        "y": 1.71,
+        "z": 0.0,
+        "yaw": 0.0,
+        "yaw_deg": 0.0,
+        "yaw_rad": 0.0
+    },
+    "pixel": {
+        "x": 51.6926,
+        "y": 32.9273
+    },
+    "robot_id": "robot_status_waiting",
+    "updated_by": "admin",
+    "timestamp": "2026-06-12T18:36:00.452484"
+}

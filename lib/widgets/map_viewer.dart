@@ -18,6 +18,8 @@ class MapViewer extends StatelessWidget {
     required this.onMarkerTap,
     required this.onMapLoadStateChanged,
     required this.onOutsideTap,
+    this.markerStyle = MapMarkerStyle.pin,
+    this.allowMapTap = true,
   });
 
   final AppSettings settings;
@@ -28,6 +30,8 @@ class MapViewer extends StatelessWidget {
   final ValueChanged<PlaceMarker> onMarkerTap;
   final ValueChanged<bool> onMapLoadStateChanged;
   final VoidCallback onOutsideTap;
+  final MapMarkerStyle markerStyle;
+  final bool allowMapTap;
 
   @override
   Widget build(BuildContext context) {
@@ -40,7 +44,13 @@ class MapViewer extends StatelessWidget {
           return GestureDetector(
             behavior: HitTestBehavior.opaque,
             onTapDown: (details) {
-              final result = transformer.fromLocalPosition(details.localPosition, boxSize);
+              if (!allowMapTap) {
+                return;
+              }
+              final result = transformer.fromLocalPosition(
+                details.localPosition,
+                boxSize,
+              );
               if (result == null) {
                 onOutsideTap();
                 return;
@@ -56,14 +66,19 @@ class MapViewer extends StatelessWidget {
                   Image.network(
                     _cacheBustedUrl(settings.mapUrl, refreshSeed),
                     fit: BoxFit.contain,
-                    frameBuilder: (context, child, frame, wasSynchronouslyLoaded) {
-                      if (frame != null || wasSynchronouslyLoaded) {
-                        WidgetsBinding.instance.addPostFrameCallback((_) => onMapLoadStateChanged(true));
-                      }
-                      return child;
-                    },
+                    frameBuilder:
+                        (context, child, frame, wasSynchronouslyLoaded) {
+                          if (frame != null || wasSynchronouslyLoaded) {
+                            WidgetsBinding.instance.addPostFrameCallback(
+                              (_) => onMapLoadStateChanged(true),
+                            );
+                          }
+                          return child;
+                        },
                     errorBuilder: (context, error, stackTrace) {
-                      WidgetsBinding.instance.addPostFrameCallback((_) => onMapLoadStateChanged(false));
+                      WidgetsBinding.instance.addPostFrameCallback(
+                        (_) => onMapLoadStateChanged(false),
+                      );
                       return const Center(
                         child: Padding(
                           padding: EdgeInsets.all(24),
@@ -78,30 +93,16 @@ class MapViewer extends StatelessWidget {
                   ),
                   for (final place in places)
                     _PositionedMarker(
-                      offset: transformer.markerOffset(place.pixelX, place.pixelY, boxSize),
+                      offset: transformer.markerOffset(
+                        place.pixelX,
+                        place.pixelY,
+                        boxSize,
+                      ),
                       place: place,
                       selected: selectedPlace?.id == place.id,
                       onTap: () => onMarkerTap(place),
+                      style: markerStyle,
                     ),
-                  Positioned(
-                    left: 16,
-                    right: 16,
-                    bottom: 16,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                      decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.92),
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: Row(
-                        children: [
-                          const Icon(Icons.map_outlined, color: Color(0xFF1E3A8A)),
-                          const SizedBox(width: 8),
-                          Expanded(child: Text(settings.mapId, style: const TextStyle(fontWeight: FontWeight.w800))),
-                        ],
-                      ),
-                    ),
-                  ),
                 ],
               ),
             ),
@@ -117,28 +118,73 @@ class MapViewer extends StatelessWidget {
   }
 }
 
+enum MapMarkerStyle { pin, compactPin, dot }
+
 class _PositionedMarker extends StatelessWidget {
   const _PositionedMarker({
     required this.offset,
     required this.place,
     required this.selected,
     required this.onTap,
+    required this.style,
   });
 
   final Offset offset;
   final PlaceMarker place;
   final bool selected;
   final VoidCallback onTap;
+  final MapMarkerStyle style;
 
   @override
   Widget build(BuildContext context) {
+    if (style == MapMarkerStyle.dot) {
+      return Positioned(
+        left: offset.dx - 5,
+        top: offset.dy - 5,
+        child: _MapDot(selected: selected, onTap: onTap),
+      );
+    }
+
+    final leftOffset = style == MapMarkerStyle.compactPin ? 18.0 : 34.0;
+    final topOffset = style == MapMarkerStyle.compactPin ? 30.0 : 46.0;
     return Positioned(
-      left: offset.dx - 34,
-      top: offset.dy - 46,
+      left: offset.dx - leftOffset,
+      top: offset.dy - topOffset,
       child: PlaceMarkerWidget(
         label: place.name,
         selected: selected,
+        compact: style == MapMarkerStyle.compactPin,
         onTap: onTap,
+      ),
+    );
+  }
+}
+
+class _MapDot extends StatelessWidget {
+  const _MapDot({required this.selected, required this.onTap});
+
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 180),
+        width: selected ? 14 : 10,
+        height: selected ? 14 : 10,
+        decoration: BoxDecoration(
+          color: selected ? const Color(0xFFEF4444) : const Color(0xFF1E3A8A),
+          shape: BoxShape.circle,
+          border: Border.all(color: Colors.white, width: 2),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.18),
+              blurRadius: 6,
+            ),
+          ],
+        ),
       ),
     );
   }

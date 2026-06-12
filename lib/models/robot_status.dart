@@ -2,14 +2,7 @@
 
 import 'package:flutter/material.dart';
 
-enum RobotStatus {
-  standby,
-  moving,
-  guiding,
-  charging,
-  error,
-  emergencyStopped,
-}
+enum RobotStatus { standby, moving, guiding, charging, error, emergencyStopped }
 
 extension RobotStatusText on RobotStatus {
   String get label {

@@ -8,9 +8,11 @@ class PlaceEditDialog extends StatefulWidget {
   const PlaceEditDialog({
     super.key,
     required this.initialPlace,
+    this.saveLabel = '장소 임시 저장',
   });
 
   final PlaceMarker initialPlace;
+  final String saveLabel;
 
   @override
   State<PlaceEditDialog> createState() => _PlaceEditDialogState();
@@ -33,7 +35,9 @@ class _PlaceEditDialogState extends State<PlaceEditDialog> {
     _xController = TextEditingController(text: place.x.toStringAsFixed(2));
     _yController = TextEditingController(text: place.y.toStringAsFixed(2));
     _zController = TextEditingController(text: place.z.toStringAsFixed(2));
-    _yawController = TextEditingController(text: place.yawDeg.toStringAsFixed(1));
+    _yawController = TextEditingController(
+      text: place.yawDeg.toStringAsFixed(1),
+    );
     _memoController = TextEditingController(text: place.memo);
     _category = place.category;
   }
@@ -61,16 +65,30 @@ class _PlaceEditDialogState extends State<PlaceEditDialog> {
             children: [
               TextField(
                 controller: _nameController,
-                decoration: const InputDecoration(labelText: '장소명', hintText: '예: 화장실, 방1, 대기 위치'),
+                keyboardType: TextInputType.text,
+                textInputAction: TextInputAction.next,
+                textCapitalization: TextCapitalization.none,
+                enableSuggestions: true,
+                autocorrect: false,
+                decoration: const InputDecoration(
+                  labelText: '장소명',
+                  hintText: '예: 화장실, 방1, 대기 위치',
+                ),
               ),
               const SizedBox(height: 14),
               DropdownButtonFormField<String>(
                 initialValue: _category,
                 decoration: const InputDecoration(labelText: '카테고리'),
                 items: placeCategories
-                    .map((category) => DropdownMenuItem(value: category.key, child: Text(category.label)))
+                    .map(
+                      (category) => DropdownMenuItem(
+                        value: category.key,
+                        child: Text(category.label),
+                      ),
+                    )
                     .toList(),
-                onChanged: (value) => setState(() => _category = value ?? _category),
+                onChanged: (value) =>
+                    setState(() => _category = value ?? _category),
               ),
               const SizedBox(height: 14),
               Wrap(
@@ -97,6 +115,8 @@ class _PlaceEditDialogState extends State<PlaceEditDialog> {
               const SizedBox(height: 14),
               TextField(
                 controller: _memoController,
+                keyboardType: TextInputType.multiline,
+                textInputAction: TextInputAction.newline,
                 minLines: 2,
                 maxLines: 4,
                 decoration: const InputDecoration(labelText: '설명 메모'),
@@ -110,23 +130,24 @@ class _PlaceEditDialogState extends State<PlaceEditDialog> {
           onPressed: () => Navigator.of(context).pop(),
           child: const Text('취소'),
         ),
-        FilledButton(
-          onPressed: _save,
-          child: const Text('저장'),
-        ),
+        FilledButton(onPressed: _save, child: Text(widget.saveLabel)),
       ],
     );
   }
 
   /// 입력값을 PlaceMarker로 다시 묶어 호출자에게 반환합니다.
   void _save() {
+    FocusManager.instance.primaryFocus?.unfocus();
     final place = widget.initialPlace.copyWith(
-      name: _nameController.text.trim().isEmpty ? '새 장소' : _nameController.text.trim(),
+      name: _nameController.text.trim().isEmpty
+          ? '새 장소'
+          : _nameController.text.trim(),
       category: _category,
       x: double.tryParse(_xController.text) ?? widget.initialPlace.x,
       y: double.tryParse(_yController.text) ?? widget.initialPlace.y,
       z: double.tryParse(_zController.text) ?? widget.initialPlace.z,
-      yawDeg: double.tryParse(_yawController.text) ?? widget.initialPlace.yawDeg,
+      yawDeg:
+          double.tryParse(_yawController.text) ?? widget.initialPlace.yawDeg,
       memo: _memoController.text.trim(),
       updatedAt: DateTime.now(),
     );
@@ -146,7 +167,10 @@ class _NumberField extends StatelessWidget {
       width: 110,
       child: TextField(
         controller: controller,
-        keyboardType: const TextInputType.numberWithOptions(decimal: true, signed: true),
+        keyboardType: const TextInputType.numberWithOptions(
+          decimal: true,
+          signed: true,
+        ),
         decoration: InputDecoration(labelText: label),
       ),
     );
