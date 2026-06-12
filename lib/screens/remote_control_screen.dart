@@ -23,8 +23,10 @@ class _RemoteControlScreenState extends State<RemoteControlScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final state = context.watch<AppState>();
-    final selectedRobot = _resolveRobot(state.robots);
+    final robots = context.select<AppState, List<Robot>>(
+      (state) => state.robots,
+    );
+    final selectedRobot = _resolveRobot(robots);
     final robotReady = !selectedRobot.isPlaceholder;
 
     return Padding(
@@ -61,7 +63,7 @@ class _RemoteControlScreenState extends State<RemoteControlScreen> {
                       filled: true,
                       labelText: '로봇 선택',
                     ),
-                    items: state.robots
+                    items: robots
                         .map(
                           (robot) => DropdownMenuItem(
                             value: robot.id,

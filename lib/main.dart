@@ -112,6 +112,7 @@ class _AppShellState extends State<AppShell> {
                     style: const TextStyle(fontWeight: FontWeight.w900),
                   ),
                   actions: [
+                  
                     Padding(
                       padding: const EdgeInsets.only(right: 12),
                       child: _selectedIndex == logsIndex

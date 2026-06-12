@@ -9,7 +9,10 @@ class RosbridgeService {
   WebSocketChannel? _channel;
   StreamSubscription? _subscription;
   final Set<String> _advertisedTopics = {};
+  final Set<String> _subscribedTopics = {};
+  Future<void>? _connectFuture;
   bool _connected = false;
+  String? _connectedUrl;
 
   bool get isConnected => _connected;
 
@@ -18,22 +21,41 @@ class RosbridgeService {
     String url, {
     void Function(String message)? onMessage,
   }) async {
-    if (_connected && _channel != null) {
+    if (_connected && _channel != null && _connectedUrl == url) {
+      return;
+    }
+    final connecting = _connectFuture;
+    if (connecting != null) {
+      await connecting;
       return;
     }
 
+    _connectFuture = _connect(url, onMessage: onMessage);
     try {
+      await _connectFuture;
+    } finally {
+      _connectFuture = null;
+    }
+  }
+
+  Future<void> _connect(
+    String url, {
+    void Function(String message)? onMessage,
+  }) async {
+    try {
+      await _closeStaleConnection();
       final channel = WebSocketChannel.connect(Uri.parse(url));
       await channel.ready.timeout(const Duration(seconds: 4));
       _channel = channel;
       _connected = true;
+      _connectedUrl = url;
       _subscription = channel.stream.listen(
         (event) => onMessage?.call(event.toString()),
-        onError: (_) => _connected = false,
-        onDone: () => _connected = false,
+        onError: (_) => _markDisconnected(),
+        onDone: _markDisconnected,
       );
     } catch (_) {
-      _connected = false;
+      _markDisconnected();
       rethrow;
     }
   }
@@ -63,7 +85,11 @@ class RosbridgeService {
 
   /// 아직 ROS2 노드가 없어도 앱이 중단되지 않도록 구독 요청만 안전하게 보냅니다.
   Future<void> subscribe({required String topic, required String type}) async {
+    if (_subscribedTopics.contains(topic)) {
+      return;
+    }
     _send({'op': 'subscribe', 'topic': topic, 'type': type});
+    _subscribedTopics.add(topic);
   }
 
   void _send(Map<String, Object?> message) {
@@ -75,12 +101,26 @@ class RosbridgeService {
   }
 
   Future<void> disconnect() async {
-    await _subscription?.cancel();
-    await _channel?.sink.close();
+    await _closeStaleConnection();
+    _markDisconnected();
+  }
+
+  Future<void> _closeStaleConnection() async {
+    final subscription = _subscription;
+    final channel = _channel;
+
     _subscription = null;
     _channel = null;
-    _advertisedTopics.clear();
+
+    await subscription?.cancel();
+    await channel?.sink.close();
+  }
+
+  void _markDisconnected() {
     _connected = false;
+    _advertisedTopics.clear();
+    _subscribedTopics.clear();
+    _connectedUrl = null;
   }
 
   Future<void> dispose() async {

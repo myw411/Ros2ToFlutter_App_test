@@ -17,6 +17,8 @@ import '../services/json_location_builder.dart';
 import '../services/rosbridge_service.dart';
 import '../services/settings_storage_service.dart';
 
+const _maxLogCount = 400;
+
 class AppState extends ChangeNotifier {
   AppState() {
     settings = InitialData.settings();
@@ -445,8 +447,11 @@ class AppState extends ChangeNotifier {
         type: 'std_msgs/String',
       );
     }
-    rosConnected = _rosbridge.isConnected;
-    notifyListeners();
+    final nextConnected = _rosbridge.isConnected;
+    if (rosConnected != nextConnected) {
+      rosConnected = nextConnected;
+      notifyListeners();
+    }
   }
 
   void _handleRosMessage(String message) {
@@ -527,8 +532,10 @@ class AppState extends ChangeNotifier {
     nextPlaces.sort((a, b) => a.name.compareTo(b.name));
 
     final selectedId = selectedPlace?.id;
+    final placesChanged = !_samePlaceList(places, nextPlaces);
     places = nextPlaces;
     final visiblePlaces = placesForSelectedMap;
+    final previousSelectedPlace = selectedPlace;
     if (pendingPlace != null && selectedId == pendingPlace!.id) {
       selectedPlace = pendingPlace;
     } else {
@@ -541,13 +548,16 @@ class AppState extends ChangeNotifier {
               orElse: () => visiblePlaces.first,
             );
     }
+    final selectedChanged = previousSelectedPlace?.id != selectedPlace?.id;
     addLog(
       AppLogType.app,
       '장소 목록 동기화',
       'ROS2에서 ${places.length}개 장소를 불러왔습니다.',
       notify: false,
     );
-    notifyListeners();
+    if (placesChanged || selectedChanged) {
+      notifyListeners();
+    }
   }
 
   void _syncMapsFromRosMessage(Map<dynamic, dynamic> msg) {
@@ -571,7 +581,9 @@ class AppState extends ChangeNotifier {
     }
 
     final previousId = selectedMap.id;
+    final mapsChanged = !_sameMapList(maps, nextMaps);
     maps = nextMaps;
+    final previousSelectedMap = selectedMap;
     selectedMap = maps.firstWhere(
       (map) => map.id == previousId,
       orElse: () => maps.first,
@@ -586,7 +598,9 @@ class AppState extends ChangeNotifier {
       'ROS2에서 ${maps.length}개 지도를 불러왔습니다.',
       notify: false,
     );
-    notifyListeners();
+    if (mapsChanged || previousSelectedMap.id != selectedMap.id) {
+      notifyListeners();
+    }
   }
 
   void _syncRobotStatus(Map<dynamic, dynamic> msg) {
@@ -602,10 +616,14 @@ class AppState extends ChangeNotifier {
     }
 
     final robot = Robot.fromStatusJson(Map<String, dynamic>.from(decoded));
-    final liveRobots = robots
-        .where((item) => !item.isPlaceholder && item.id != robot.id)
-        .toList();
-    robots = [robot, ...liveRobots];
+    final existingIndex = robots.indexWhere((item) => item.id == robot.id);
+    if (existingIndex >= 0 &&
+        _sameRobotDisplayData(robots[existingIndex], robot)) {
+      return;
+    }
+
+    final liveRobots = robots.where((item) => item.id != robot.id).toList();
+    robots = [robot, ...liveRobots.where((item) => !item.isPlaceholder)];
     addLog(
       AppLogType.app,
       '로봇 상태 수신',
@@ -621,7 +639,7 @@ class AppState extends ChangeNotifier {
     String message, {
     bool notify = true,
   }) {
-    logs = [
+    final nextLogs = [
       AppLog(
         id: DateTime.now().microsecondsSinceEpoch.toString(),
         type: type,
@@ -631,9 +649,66 @@ class AppState extends ChangeNotifier {
       ),
       ...logs,
     ];
+    logs = nextLogs.length > _maxLogCount
+        ? nextLogs.take(_maxLogCount).toList()
+        : nextLogs;
     if (notify) {
       notifyListeners();
     }
+  }
+
+  bool _sameRobotDisplayData(Robot a, Robot b) {
+    return a.id == b.id &&
+        a.name == b.name &&
+        a.currentLocation == b.currentLocation &&
+        a.currentGoal == b.currentGoal &&
+        a.status == b.status &&
+        a.isPlaceholder == b.isPlaceholder;
+  }
+
+  bool _sameMapList(List<BuildingMap> a, List<BuildingMap> b) {
+    if (a.length != b.length) {
+      return false;
+    }
+    for (var index = 0; index < a.length; index++) {
+      final left = a[index];
+      final right = b[index];
+      if (left.id != right.id ||
+          left.name != right.name ||
+          left.mapUrl != right.mapUrl ||
+          left.resolution != right.resolution ||
+          left.originX != right.originX ||
+          left.originY != right.originY ||
+          left.width != right.width ||
+          left.height != right.height) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  bool _samePlaceList(List<PlaceMarker> a, List<PlaceMarker> b) {
+    if (a.length != b.length) {
+      return false;
+    }
+    for (var index = 0; index < a.length; index++) {
+      final left = a[index];
+      final right = b[index];
+      if (left.id != right.id ||
+          left.mapId != right.mapId ||
+          left.name != right.name ||
+          left.category != right.category ||
+          left.x != right.x ||
+          left.y != right.y ||
+          left.z != right.z ||
+          left.yawDeg != right.yawDeg ||
+          left.pixelX != right.pixelX ||
+          left.pixelY != right.pixelY ||
+          left.memo != right.memo) {
+        return false;
+      }
+    }
+    return true;
   }
 
   AppSettings _settingsForPlace(PlaceMarker place) {

@@ -42,7 +42,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final settings = context.watch<AppState>().settings;
+    final settings = context.select<AppState, AppSettings>(
+      (state) => state.settings,
+    );
     return Padding(
       padding: const EdgeInsets.all(20),
       child: ListView(

@@ -3,6 +3,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../models/app_settings.dart';
 import '../models/building_map.dart';
 import '../models/place_marker.dart';
 import '../state/app_state.dart';
@@ -20,8 +21,31 @@ class _MapPlaceOverviewScreenState extends State<MapPlaceOverviewScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final state = context.watch<AppState>();
-    final places = state.placesForSelectedMap;
+    final maps = context.select<AppState, List<BuildingMap>>(
+      (state) => state.maps,
+    );
+    final selectedMap = context.select<AppState, BuildingMap>(
+      (state) => state.selectedMap,
+    );
+    final settings = context.select<AppState, AppSettings>(
+      (state) => state.settings,
+    );
+    final allPlaces = context.select<AppState, List<PlaceMarker>>(
+      (state) => state.places,
+    );
+    final selectedPlace = context.select<AppState, PlaceMarker?>(
+      (state) => state.selectedPlace,
+    );
+    final places = _placesForMap(allPlaces, selectedMap.id);
+    final mapSettings = settings.copyWith(
+      mapUrl: selectedMap.mapUrl,
+      mapId: selectedMap.id,
+      mapResolution: selectedMap.resolution,
+      mapOriginX: selectedMap.originX,
+      mapOriginY: selectedMap.originY,
+      originalMapWidth: selectedMap.width,
+      originalMapHeight: selectedMap.height,
+    );
 
     return Padding(
       padding: const EdgeInsets.all(20),
@@ -41,9 +65,9 @@ class _MapPlaceOverviewScreenState extends State<MapPlaceOverviewScreen> {
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 210),
                   child: DropdownButtonFormField<BuildingMap>(
-                    initialValue: state.selectedMap,
+                    initialValue: selectedMap,
                     decoration: const InputDecoration(labelText: '지도 선택'),
-                    items: state.maps
+                    items: maps
                         .map(
                           (map) => DropdownMenuItem(
                             value: map,
@@ -80,15 +104,15 @@ class _MapPlaceOverviewScreenState extends State<MapPlaceOverviewScreen> {
           ),
           const SizedBox(height: 16),
           MapViewer(
-            settings: state.selectedMapSettings,
+            settings: mapSettings,
             places: places,
-            selectedPlace: state.selectedPlace,
+            selectedPlace: selectedPlace,
             refreshSeed: _refreshSeed,
             markerStyle: MapMarkerStyle.compactPin,
             allowMapTap: false,
             onMapTap: (_) {},
-            onMarkerTap: state.selectPlace,
-            onMapLoadStateChanged: state.setMapServerReady,
+            onMarkerTap: context.read<AppState>().selectPlace,
+            onMapLoadStateChanged: context.read<AppState>().setMapServerReady,
             onOutsideTap: () {},
           ),
           const SizedBox(height: 16),
@@ -122,7 +146,7 @@ class _MapPlaceOverviewScreenState extends State<MapPlaceOverviewScreen> {
                         for (final place in places)
                           _PlaceChoice(
                             place: place,
-                            selected: state.selectedPlace?.id == place.id,
+                            selected: selectedPlace?.id == place.id,
                             onTap: () =>
                                 context.read<AppState>().selectPlace(place),
                           ),
@@ -136,6 +160,12 @@ class _MapPlaceOverviewScreenState extends State<MapPlaceOverviewScreen> {
       ),
     );
   }
+}
+
+List<PlaceMarker> _placesForMap(List<PlaceMarker> places, String mapId) {
+  return places
+      .where((place) => place.mapId.isEmpty || place.mapId == mapId)
+      .toList();
 }
 
 class _PlaceChoice extends StatelessWidget {

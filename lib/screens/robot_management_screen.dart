@@ -13,7 +13,9 @@ class RobotManagementScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final state = context.watch<AppState>();
+    final robots = context.select<AppState, List<Robot>>(
+      (state) => state.robots,
+    );
     return Padding(
       padding: const EdgeInsets.all(20),
       child: ListView(
@@ -27,7 +29,7 @@ class RobotManagementScreen extends StatelessWidget {
           const SizedBox(height: 6),
           const Text('ROS2 /robot_status 메시지를 수신하면 실제 로봇 상태로 교체됩니다.'),
           const SizedBox(height: 16),
-          for (final robot in state.robots)
+          for (final robot in robots)
             InkWell(
               borderRadius: BorderRadius.circular(12),
               onTap: () => _showRobotDetail(context, robot),

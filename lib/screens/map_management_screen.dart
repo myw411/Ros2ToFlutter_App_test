@@ -3,6 +3,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../models/app_settings.dart';
 import '../models/building_map.dart';
 import '../models/place_marker.dart';
 import '../services/coordinate_transformer.dart';
@@ -176,6 +177,12 @@ class _MapManagementScreenState extends State<MapManagementScreen> {
 
 enum _PendingPlaceAction { cancel, publish, discard }
 
+List<PlaceMarker> _placesForMap(List<PlaceMarker> places, String mapId) {
+  return places
+      .where((place) => place.mapId.isEmpty || place.mapId == mapId)
+      .toList();
+}
+
 class _MapPanel extends StatelessWidget {
   const _MapPanel({
     required this.refreshSeed,
@@ -189,7 +196,38 @@ class _MapPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final state = context.watch<AppState>();
+    final maps = context.select<AppState, List<BuildingMap>>(
+      (state) => state.maps,
+    );
+    final selectedMap = context.select<AppState, BuildingMap>(
+      (state) => state.selectedMap,
+    );
+    final settings = context.select<AppState, AppSettings>(
+      (state) => state.settings,
+    );
+    final places = context.select<AppState, List<PlaceMarker>>(
+      (state) => state.places,
+    );
+    final pendingPlace = context.select<AppState, PlaceMarker?>(
+      (state) => state.pendingPlace,
+    );
+    final selectedPlace = context.select<AppState, PlaceMarker?>(
+      (state) => state.selectedPlace,
+    );
+    final placesForMap = _placesForMap(places, selectedMap.id);
+    final visiblePlaces =
+        pendingPlace == null || pendingPlace.mapId != selectedMap.id
+        ? placesForMap
+        : [...placesForMap, pendingPlace];
+    final mapSettings = settings.copyWith(
+      mapUrl: selectedMap.mapUrl,
+      mapId: selectedMap.id,
+      mapResolution: selectedMap.resolution,
+      mapOriginX: selectedMap.originX,
+      mapOriginY: selectedMap.originY,
+      originalMapWidth: selectedMap.width,
+      originalMapHeight: selectedMap.height,
+    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -207,9 +245,9 @@ class _MapPanel extends StatelessWidget {
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 210),
                 child: DropdownButtonFormField<BuildingMap>(
-                  initialValue: state.selectedMap,
+                  initialValue: selectedMap,
                   decoration: const InputDecoration(labelText: '불러올 지도'),
-                  items: state.maps
+                  items: maps
                       .map(
                         (map) => DropdownMenuItem(
                           value: map,
@@ -246,14 +284,14 @@ class _MapPanel extends StatelessWidget {
         ),
         const SizedBox(height: 14),
         MapViewer(
-          settings: state.selectedMapSettings,
-          places: state.visiblePlacesForSelectedMap,
-          selectedPlace: state.selectedPlace,
+          settings: mapSettings,
+          places: visiblePlaces,
+          selectedPlace: selectedPlace,
           refreshSeed: refreshSeed,
           markerStyle: MapMarkerStyle.dot,
           onMapTap: onTapResult,
-          onMarkerTap: state.selectPlace,
-          onMapLoadStateChanged: state.setMapServerReady,
+          onMarkerTap: context.read<AppState>().selectPlace,
+          onMapLoadStateChanged: context.read<AppState>().setMapServerReady,
           onOutsideTap: () => ScaffoldMessenger.of(
             context,
           ).showSnackBar(const SnackBar(content: Text('지도 영역을 선택하세요'))),
@@ -270,8 +308,9 @@ class _SidePanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final state = context.watch<AppState>();
-    final place = state.selectedPlace;
+    final place = context.select<AppState, PlaceMarker?>(
+      (state) => state.selectedPlace,
+    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -285,12 +324,19 @@ class _SidePanel extends StatelessWidget {
 class _SavedPlacesDropdown extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
-    final state = context.watch<AppState>();
-    final places = state.placesForSelectedMap;
+    final allPlaces = context.select<AppState, List<PlaceMarker>>(
+      (state) => state.places,
+    );
+    final selectedMapId = context.select<AppState, String>(
+      (state) => state.selectedMap.id,
+    );
+    final selected = context.select<AppState, PlaceMarker?>(
+      (state) => state.selectedPlace,
+    );
+    final places = _placesForMap(allPlaces, selectedMapId);
     final selectedPlace =
-        state.selectedPlace != null &&
-            places.any((place) => place.id == state.selectedPlace!.id)
-        ? state.selectedPlace
+        selected != null && places.any((place) => place.id == selected.id)
+        ? selected
         : null;
 
     return Card(
@@ -392,8 +438,10 @@ class _PlaceInfoCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final state = context.watch<AppState>();
-    final isPending = place != null && state.pendingPlace?.id == place!.id;
+    final pendingPlaceId = context.select<AppState, String?>(
+      (state) => state.pendingPlace?.id,
+    );
+    final isPending = place != null && pendingPlaceId == place!.id;
     return Card(
       elevation: 0,
       child: Padding(
@@ -457,7 +505,9 @@ class _PlaceInfoCard extends StatelessWidget {
                 onPressed: place == null
                     ? null
                     : () async {
-                        final ok = await state.publishSelectedLocation();
+                        final ok = await context
+                            .read<AppState>()
+                            .publishSelectedLocation();
                         if (context.mounted) {
                           ScaffoldMessenger.of(context).showSnackBar(
                             SnackBar(

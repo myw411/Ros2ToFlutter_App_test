@@ -7,7 +7,7 @@ import '../models/place_marker.dart';
 import '../services/coordinate_transformer.dart';
 import 'place_marker_widget.dart';
 
-class MapViewer extends StatelessWidget {
+class MapViewer extends StatefulWidget {
   const MapViewer({
     super.key,
     required this.settings,
@@ -34,17 +34,42 @@ class MapViewer extends StatelessWidget {
   final bool allowMapTap;
 
   @override
+  State<MapViewer> createState() => _MapViewerState();
+}
+
+class _MapViewerState extends State<MapViewer> {
+  String? _reportedLoadUrl;
+  bool? _reportedLoadState;
+
+  @override
+  void didUpdateWidget(covariant MapViewer oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.settings.mapUrl != widget.settings.mapUrl ||
+        oldWidget.refreshSeed != widget.refreshSeed) {
+      _reportedLoadUrl = null;
+      _reportedLoadState = null;
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final transformer = CoordinateTransformer(settings);
+    final transformer = CoordinateTransformer(widget.settings);
     return AspectRatio(
       aspectRatio: 1,
       child: LayoutBuilder(
         builder: (context, constraints) {
           final boxSize = Size(constraints.maxWidth, constraints.maxHeight);
+          final pixelRatio = MediaQuery.devicePixelRatioOf(context);
+          final cacheWidth = (boxSize.width * pixelRatio).round();
+          final cacheHeight = (boxSize.height * pixelRatio).round();
+          final imageUrl = _cacheBustedUrl(
+            widget.settings.mapUrl,
+            widget.refreshSeed,
+          );
           return GestureDetector(
             behavior: HitTestBehavior.opaque,
             onTapDown: (details) {
-              if (!allowMapTap) {
+              if (!widget.allowMapTap) {
                 return;
               }
               final result = transformer.fromLocalPosition(
@@ -52,10 +77,10 @@ class MapViewer extends StatelessWidget {
                 boxSize,
               );
               if (result == null) {
-                onOutsideTap();
+                widget.onOutsideTap();
                 return;
               }
-              onMapTap(result);
+              widget.onMapTap(result);
             },
             child: ClipRRect(
               borderRadius: BorderRadius.circular(16),
@@ -64,21 +89,20 @@ class MapViewer extends StatelessWidget {
                 children: [
                   Container(color: const Color(0xFFE2E8F0)),
                   Image.network(
-                    _cacheBustedUrl(settings.mapUrl, refreshSeed),
+                    imageUrl,
                     fit: BoxFit.contain,
+                    cacheWidth: cacheWidth > 0 ? cacheWidth : null,
+                    cacheHeight: cacheHeight > 0 ? cacheHeight : null,
+                    filterQuality: FilterQuality.medium,
                     frameBuilder:
                         (context, child, frame, wasSynchronouslyLoaded) {
                           if (frame != null || wasSynchronouslyLoaded) {
-                            WidgetsBinding.instance.addPostFrameCallback(
-                              (_) => onMapLoadStateChanged(true),
-                            );
+                            _reportLoadState(imageUrl, true);
                           }
                           return child;
                         },
                     errorBuilder: (context, error, stackTrace) {
-                      WidgetsBinding.instance.addPostFrameCallback(
-                        (_) => onMapLoadStateChanged(false),
-                      );
+                      _reportLoadState(imageUrl, false);
                       return const Center(
                         child: Padding(
                           padding: EdgeInsets.all(24),
@@ -91,7 +115,7 @@ class MapViewer extends StatelessWidget {
                       );
                     },
                   ),
-                  for (final place in places)
+                  for (final place in widget.places)
                     _PositionedMarker(
                       offset: transformer.markerOffset(
                         place.pixelX,
@@ -99,9 +123,9 @@ class MapViewer extends StatelessWidget {
                         boxSize,
                       ),
                       place: place,
-                      selected: selectedPlace?.id == place.id,
-                      onTap: () => onMarkerTap(place),
-                      style: markerStyle,
+                      selected: widget.selectedPlace?.id == place.id,
+                      onTap: () => widget.onMarkerTap(place),
+                      style: widget.markerStyle,
                     ),
                 ],
               ),
@@ -110,6 +134,20 @@ class MapViewer extends StatelessWidget {
         },
       ),
     );
+  }
+
+  void _reportLoadState(String imageUrl, bool ready) {
+    if (_reportedLoadUrl == imageUrl && _reportedLoadState == ready) {
+      return;
+    }
+    _reportedLoadUrl = imageUrl;
+    _reportedLoadState = ready;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) {
+        return;
+      }
+      widget.onMapLoadStateChanged(ready);
+    });
   }
 
   static String _cacheBustedUrl(String url, int seed) {
